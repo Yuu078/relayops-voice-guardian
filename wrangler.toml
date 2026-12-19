@@ -1,0 +1,12 @@
+name = "relayops-voice-guardian"
+main = "src/cfWorker.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[durable_objects.bindings]]
+name = "RELAYOPS_COORDINATOR"
+class_name = "RelayOpsCoordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RelayOpsCoordinator"]

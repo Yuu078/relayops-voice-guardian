@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RelayOps Voice Guardian — Operations Console</title>
+  <style>
+    :root {
+      --bg: #0b1117;
+      --surface: #111820;
+      --surface-2: #17212c;
+      --border: #253342;
+      --text: #e6edf3;
+      --muted: #93a4b7;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .brand span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .badge.ok { border-color: rgba(34,197,94,0.45); color: #86efac; }
+    .badge.warn { border-color: rgba(245,158,11,0.45); color: #fcd34d; }
+    .badge.accent { border-color: rgba(56,189,248,0.45); color: #7dd3fc; }
+
+    main {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px 24px 36px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .kpi .label { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+    .kpi .val { font-family: var(--mono); font-size: 24px; font-weight: 600; }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(340px, 1.15fr) minmax(340px, 1fr);
+      gap: 18px;
+    }
+    @media (max-width: 960px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-family: var(--sans);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); color: #fff; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: #0369a1; border-color: #0284c7; color: #f8fafc; font-weight: 500; }
+    button.danger { background: #7f1d1d; border-color: #b91c1c; color: #fef2f2; }
+    button.warn { background: #78350f; border-color: #b45309; color: #fffbeb; }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 180px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: var(--sans);
+      font-size: 13px;
+    }
+    input[type="text"]:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+
+    .transcript {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .msg {
+      padding: 8px 10px;
+      border-radius: 6px;
+      border-left: 3px solid var(--border);
+      background: var(--surface);
+      white-space: pre-wrap;
+    }
+    .msg.caller { border-left-color: var(--accent); }
+    .msg.agent { border-left-color: var(--ok); }
+    .msg.system { border-left-color: var(--warn); font-family: var(--mono); font-size: 12px; }
+    .msg.dtmf { border-left-color: #64748b; font-family: var(--mono); font-size: 12px; }
+    .msg .meta { color: var(--muted); font-size: 11px; margin-bottom: 2px; font-family: var(--mono); }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 56px);
+      gap: 6px;
+    }
+    .keypad button {
+      font-family: var(--mono);
+      font-size: 15px;
+      padding: 8px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 500; font-size: 12px; }
+    td.mono { font-family: var(--mono); font-size: 12px; }
+
+    .state-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: lowercase;
+    }
+    .state-healthy { background: rgba(34,197,94,0.16); color: #86efac; }
+    .state-degraded { background: rgba(245,158,11,0.16); color: #fcd34d; }
+    .state-mitigating { background: rgba(56,189,248,0.16); color: #7dd3fc; }
+    .state-outage { background: rgba(239,68,68,0.16); color: #fca5a5; }
+    .state-open { background: rgba(245,158,11,0.16); color: #fcd34d; }
+    .state-escalated { background: rgba(239,68,68,0.16); color: #fca5a5; }
+
+    pre {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: #cbd5e1;
+      font-family: var(--mono);
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+
+    .hint { color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>RelayOps Voice Guardian</h1>
+      <span>Twilio ConversationRelay incident triage console with DTMF-gated mitigation</span>
+    </div>
+    <div class="status-strip">
+      <span id="sseStatus" class="badge">SSE: connecting</span>
+      <span id="wsStatus" class="badge">Call: idle</span>
+      <span id="llmBadge" class="badge accent">LLM: deterministic</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpi-grid">
+      <div class="kpi"><div class="label">Active Calls</div><div id="kpiActive" class="val">0</div></div>
+      <div class="kpi"><div class="label">DTMF Verified</div><div id="kpiDtmf" class="val">0</div></div>
+      <div class="kpi"><div class="label">Barge-In Count</div><div id="kpiBarge" class="val">0</div></div>
+      <div class="kpi"><div class="label">Open Incidents</div><div id="kpiIncidents" class="val">0</div></div>
+      <div class="kpi"><div class="label">Degraded Services</div><div id="kpiDegraded" class="val">0</div></div>
+    </section>
+
+    <section class="workspace-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>ConversationRelay Live Call Simulator</h2>
+          <div class="row">
+            <button id="btnStartCall" class="primary">Start Call</button>
+            <button id="btnEndCall" class="danger" disabled>End Call</button>
+          </div>
+        </div>
+
+        <div id="transcript" class="transcript">
+          <div class="msg system"><div class="meta">system</div>Press "Start Call" to open a live WebSocket to /ws/conversation-relay.</div>
+        </div>
+
+        <div class="row">
+          <input id="utteranceInput" type="text" placeholder="Speak or type caller utterance..." disabled />
+          <button id="btnSendPrompt" class="primary" disabled>Send</button>
+          <button id="btnInterrupt" class="warn" disabled>Trigger Barge-In</button>
+        </div>
+
+        <div class="row">
+          <button class="quick" data-prompt="What is the status of payments-api?" disabled>Check Payments</button>
+          <button class="quick" data-prompt="Open a SEV1 incident ticket for payments-api" disabled>Open Incident</button>
+          <button class="quick" data-prompt="Rollback payments-api now" disabled>Request Rollback</button>
+          <button class="quick" data-prompt="Escalate to human engineer" disabled>Escalate</button>
+        </div>
+
+        <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start; padding-top:6px; border-top:1px solid var(--border);">
+          <div>
+            <div class="hint" style="margin-bottom:6px;">DTMF Keypad (default PIN: 4289)</div>
+            <div class="keypad">
+              <button class="dtmf-btn" data-digit="1" disabled>1</button>
+              <button class="dtmf-btn" data-digit="2" disabled>2</button>
+              <button class="dtmf-btn" data-digit="3" disabled>3</button>
+              <button class="dtmf-btn" data-digit="4" disabled>4</button>
+              <button class="dtmf-btn" data-digit="5" disabled>5</button>
+              <button class="dtmf-btn" data-digit="6" disabled>6</button>
+              <button class="dtmf-btn" data-digit="7" disabled>7</button>
+              <button class="dtmf-btn" data-digit="8" disabled>8</button>
+              <button class="dtmf-btn" data-digit="9" disabled>9</button>
+              <button class="dtmf-btn" data-digit="*" disabled>*</button>
+              <button class="dtmf-btn" data-digit="0" disabled>0</button>
+              <button class="dtmf-btn" data-digit="#" disabled>#</button>
+            </div>
+          </div>
+          <div style="flex:1; min-width:200px;">
+            <div class="hint" style="margin-bottom:6px;">Outbound Call Trigger (POST /api/outbound-call)</div>
+            <div class="row">
+              <input id="outboundTo" type="text" value="+14155550199" placeholder="+14155550199" />
+              <button id="btnOutbound">Place Call</button>
+            </div>
+            <div id="outboundResult" class="hint" style="margin-top:6px; font-family:var(--mono);"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:18px;">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Service Health Registry</h2>
+            <span class="hint">Mutated live on verified mitigation</span>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Service</th><th>Status</th><th>Version</th><th>Latency</th><th>Error %</th></tr>
+            </thead>
+            <tbody id="servicesBody"></tbody>
+          </table>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Incidents Table</h2>
+            <span class="hint">Created by agent tool calls</span>
+          </div>
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Service</th><th>Severity</th><th>Status</th></tr>
+            </thead>
+            <tbody id="incidentsBody">
+              <tr><td colspan="4" class="hint">No incidents opened yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Tool-Call Timeline</h2>
+            <span class="hint">Latest session audit log</span>
+          </div>
+          <div id="toolsTimeline" class="hint" style="font-family:var(--mono); max-height:140px; overflow-y:auto;">No tool calls yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>TwiML Inspector (GET /twiml/voice)</h2>
+        <button id="btnRefreshTwiml">Refresh TwiML</button>
+      </div>
+      <pre id="twimlBox">Loading TwiML...</pre>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      ws: null,
+      callSid: null,
+      currentAgentNode: null,
+      currentAgentText: '',
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function appendMsg(role, text, label) {
+      const box = el('transcript');
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = (label || role) + ' ' + new Date().toLocaleTimeString();
+      const body = document.createElement('div');
+      body.textContent = text;
+      div.appendChild(meta);
+      div.appendChild(body);
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return body;
+    }
+
+    function setCallControls(active) {
+      el('btnStartCall').disabled = active;
+      el('btnEndCall').disabled = !active;
+      el('utteranceInput').disabled = !active;
+      el('btnSendPrompt').disabled = !active;
+      el('btnInterrupt').disabled = !active;
+      document.querySelectorAll('.quick, .dtmf-btn').forEach((b) => { b.disabled = !active; });
+      const badge = el('wsStatus');
+      badge.textContent = active ? 'Call: connected' : 'Call: idle';
+      badge.className = active ? 'badge ok' : 'badge';
+    }
+
+    function renderSnapshot(data) {
+      if (!data) return;
+      el('kpiActive').textContent = String(data.activeCalls ?? 0);
+      el('kpiDtmf').textContent = String(data.dtmfVerifiedSessions ?? 0);
+      el('kpiBarge').textContent = String(data.totalBargeIns ?? 0);
+      el('kpiIncidents').textContent = String(data.openIncidents ?? 0);
+      el('kpiDegraded').textContent = String(data.degradedServices ?? 0);
+      el('llmBadge').textContent = 'LLM: ' + (data.llmProvider || 'deterministic');
+
+      if (Array.isArray(data.services)) {
+        const tbody = el('servicesBody');
+        tbody.innerHTML = '';
+        for (const s of data.services) {
+          const tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td class="mono">' + s.name + '</td>' +
+            '<td><span class="state-pill state-' + s.status + '">' + s.status + '</span></td>' +
+            '<td class="mono">' + s.currentVersion + '</td>' +
+            '<td class="mono">' + s.latencyMs + ' ms</td>' +
+            '<td class="mono">' + s.errorRatePct + '%</td>';
+          tbody.appendChild(tr);
+        }
+      }
+
+      if (Array.isArray(data.incidents)) {
+        const ibody = el('incidentsBody');
+        ibody.innerHTML = '';
+        if (data.incidents.length === 0) {
+          ibody.innerHTML = '<tr><td colspan="4" class="hint">No incidents opened yet.</td></tr>';
+        } else {
+          for (const i of data.incidents) {
+            const tr = document.createElement('tr');
+            tr.innerHTML =
+              '<td class="mono">' + i.id + '</td>' +
+              '<td class="mono">' + i.serviceName + '</td>' +
+              '<td class="mono">' + i.severity + '</td>' +
+              '<td><span class="state-pill state-' + i.status + '">' + i.status + '</span></td>';
+            ibody.appendChild(tr);
+          }
+        }
+      }
+
+      if (Array.isArray(data.sessions)) {
+        const allTools = [];
+        for (const sess of data.sessions) {
+          for (const tc of (sess.toolCalls || [])) {
+            allTools.push({ callSid: sess.callSid, tc });
+          }
+        }
+        const tl = el('toolsTimeline');
+        if (allTools.length === 0) {
+          tl.textContent = 'No tool calls yet.';
+        } else {
+          tl.innerHTML = '';
+          for (const item of allTools.slice(-8).reverse()) {
+            const line = document.createElement('div');
+            const auth = item.tc.authorized ? 'OK' : 'GATED';
+            line.textContent = '[' + auth + '] ' + item.tc.tool + ' ' + JSON.stringify(item.tc.args);
+            tl.appendChild(line);
+          }
+        }
+      }
+    }
+
+    function connectSse() {
+      const es = new EventSource('/api/events');
+      const badge = el('sseStatus');
+      es.onopen = () => {
+        badge.textContent = 'SSE: live';
+        badge.className = 'badge ok';
+      };
+      es.onerror = () => {
+        badge.textContent = 'SSE: reconnecting';
+        badge.className = 'badge warn';
+      };
+      es.addEventListener('snapshot', (ev) => renderSnapshot(JSON.parse(ev.data)));
+      for (const evt of ['session_started', 'session_ended', 'session_escalated', 'incident_created', 'service_updated', 'barge_in', 'dtmf_verified']) {
+        es.addEventListener(evt, (ev) => {
+          const d = JSON.parse(ev.data);
+          if (d && d.summary) renderSnapshot(d.summary);
+        });
+      }
+      es.addEventListener('tool_call', () => {
+        fetch('/api/sessions').then((r) => r.json()).then((d) => {
+          const summary = { sessions: d.sessions };
+          renderSnapshot({
+            activeCalls: Number(el('kpiActive').textContent),
+            dtmfVerifiedSessions: Number(el('kpiDtmf').textContent),
+            totalBargeIns: Number(el('kpiBarge').textContent),
+            openIncidents: Number(el('kpiIncidents').textContent),
+            degradedServices: Number(el('kpiDegraded').textContent),
+            llmProvider: el('llmBadge').textContent.replace('LLM: ', ''),
+            sessions: summary.sessions,
+          });
+        }).catch(() => {});
+      });
+    }
+
+    function startCall() {
+      if (state.ws) return;
+      const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+      const ws = new WebSocket(proto + location.host + '/ws/conversation-relay');
+      state.ws = ws;
+      state.callSid = 'CA_UI_' + Date.now();
+      state.currentAgentNode = null;
+      state.currentAgentText = '';
+
+      ws.onopen = () => {
+        setCallControls(true);
+        ws.send(JSON.stringify({
+          type: 'setup',
+          callSid: state.callSid,
+          streamSid: 'MZ_' + state.callSid,
+          from: '+14155550100',
+          to: '+15005550006',
+          customParameters: { source: 'browser-simulator' },
+        }));
+        appendMsg('system', 'Connected ConversationRelay WebSocket (' + state.callSid + ')', 'setup');
+      };
+
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'text') {
+          if (!state.currentAgentNode) {
+            state.currentAgentText = '';
+            state.currentAgentNode = appendMsg('agent', '', 'agent');
+          }
+          state.currentAgentText += msg.token || '';
+          state.currentAgentNode.textContent = state.currentAgentText;
+          el('transcript').scrollTop = el('transcript').scrollHeight;
+          if (msg.last) {
+            state.currentAgentNode = null;
+          }
+        } else if (msg.type === 'end') {
+          appendMsg('system', 'Call handoff triggered: ' + (msg.handoffData || '{}'), 'end');
+          ws.close(1000, 'escalated');
+        }
+      };
+
+      ws.onclose = () => {
+        state.ws = null;
+        state.currentAgentNode = null;
+        setCallControls(false);
+        appendMsg('system', 'Call closed.', 'system');
+      };
+    }
+
+    function sendPrompt(text) {
+      if (!state.ws || !text.trim()) return;
+      state.currentAgentNode = null;
+      appendMsg('caller', text.trim(), 'caller');
+      state.ws.send(JSON.stringify({ type: 'prompt', voicePrompt: text.trim(), lang: 'en-US' }));
+    }
+
+    function refreshTwiml() {
+      fetch('/twiml/voice')
+        .then((r) => r.text())
+        .then((xml) => { el('twimlBox').textContent = xml; })
+        .catch(() => { el('twimlBox').textContent = 'Failed to load /twiml/voice'; });
+    }
+
+    el('btnStartCall').addEventListener('click', startCall);
+    el('btnEndCall').addEventListener('click', () => {
+      if (state.ws) state.ws.close(1000, 'operator ended');
+    });
+    el('btnSendPrompt').addEventListener('click', () => {
+      const inp = el('utteranceInput');
+      sendPrompt(inp.value);
+      inp.value = '';
+    });
+    el('utteranceInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        sendPrompt(e.target.value);
+        e.target.value = '';
+      }
+    });
+    el('btnInterrupt').addEventListener('click', () => {
+      if (!state.ws) return;
+      const partial = state.currentAgentText.slice(0, 48);
+      state.currentAgentNode = null;
+      state.ws.send(JSON.stringify({
+        type: 'interrupt',
+        utteranceUntilInterrupt: partial,
+        durationUntilInterruptMs: 650,
+      }));
+      appendMsg('system', 'Sent barge-in interrupt signal.', 'interrupt');
+    });
+    document.querySelectorAll('.quick').forEach((btn) => {
+      btn.addEventListener('click', () => sendPrompt(btn.dataset.prompt));
+    });
+    document.querySelectorAll('.dtmf-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!state.ws) return;
+        const digit = btn.dataset.digit;
+        appendMsg('dtmf', 'Pressed key: ' + digit, 'dtmf');
+        state.ws.send(JSON.stringify({ type: 'dtmf', digit }));
+      });
+    });
+    el('btnOutbound').addEventListener('click', () => {
+      const to = el('outboundTo').value.trim();
+      fetch('/api/outbound-call', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to, reason: 'Manual console check' }),
+      })
+        .then(async (r) => ({ status: r.status, body: await r.json() }))
+        .then((res) => {
+          el('outboundResult').textContent = 'HTTP ' + res.status + ' | ' + (res.body.mode || res.body.error) + ' | ' + (res.body.callSid || res.body.message || '');
+        })
+        .catch(() => { el('outboundResult').textContent = 'Request failed'; });
+    });
+    el('btnRefreshTwiml').addEventListener('click', refreshTwiml);
+
+    connectSse();
+    refreshTwiml();
+  </script>
+</body>
+</html>

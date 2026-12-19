@@ -1,0 +1,23 @@
+{
+  "name": "relayops-voice-guardian",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency Twilio ConversationRelay Voice AI Agent for autonomous incident triage, DTMF-gated mitigation, and human escalation.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "test": "node --test tests/relayops.test.ts tests/cfWorker.test.ts",
+    "check": "node --check src/server.ts && node --check src/cfWorker.ts"
+  },
+  "keywords": [
+    "twilio",
+    "conversation-relay",
+    "voice-ai",
+    "incident-response",
+    "dtmf",
+    "typescript"
+  ]
+}
